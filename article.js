@@ -17,12 +17,3 @@ function update(){
   for(const link of links)link.classList.toggle('active',link.hash==='#'+active?.id);
 }
 update();addEventListener('scroll',update,{passive:true});addEventListener('resize',update);
-const tabs=document.querySelectorAll('.tabs button');
-tabs.forEach((tab,index)=>tab.onclick=()=>{
-  tabs.forEach(t=>t.setAttribute('aria-pressed',String(tab===t)));
-  const times=index?[1.08,1.73]:[12.01,2];
-  document.querySelectorAll('#bars i').forEach((bar,j)=>{
-    bar.style.width=100*times[j]/12.01+'%';
-    bar.previousElementSibling.querySelector('b').textContent=times[j].toFixed(2)+' s';
-  });
-});

@@ -2,7 +2,18 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>How Much AI Can I Run on My Laptop? — Ishaan Sharma</title>
-<meta name="description" content="What I learned trying to make a baby tracker, a personal assistant and a coding agent share a single language model."><link rel="stylesheet" href="style.css"><script defer src="article.js"></script>
+<meta name="description" content="What I learned trying to make a baby tracker, a personal assistant and a coding agent share a single language model.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://oneishaansharma.github.io/local-llm-experiments/">
+<meta property="og:title" content="How Much AI Can I Run on My Laptop?">
+<meta property="og:description" content="What I learned trying to make a baby tracker, a personal assistant and a coding agent share a single language model.">
+<meta property="og:image" content="https://oneishaansharma.github.io/local-llm-experiments/assets/social-preview.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="How Much AI Can I Run on My Laptop? by Ishaan Sharma, with an illustrated laptop showing an orange sun over mountains.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="style.css"><script defer src="article.js"></script>
 </head><body id="top">
 <header><div class="wrap"><a class="brand" href="#top"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M1 9L16 1L31 9L16 17Z M1 13L16 21L31 13V18L16 26L1 18Z M1 22L16 30L31 22V25L16 33L1 25Z"/></svg>Ishaan Sharma</a>
 <div class="tools"><details><summary>Contents <svg width="16" height="16" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav aria-label="Contents"><a href="#chirpy"><span>01</span>Meet Chirpy</a>
@@ -25,7 +36,7 @@
 <a href="#context"><span>06</span>Context windows</a>
 <a href="#takeaways"><span>07</span>What I learned</a>
 <a href="#setup"><span>08</span>Experimental setup</a></nav></aside><article>
-<p>I recently spent an exorbitant amount of money on a MacBook Pro with 64 GB of unified memory.</p>
+<p>I recently spent an exorbitant amount of money on a MacBook Pro with 64&nbsp;GB of unified memory.</p>
 <p>In my defence, I’d managed to max out my relatively capable 16 GB M1 Pro while experimenting with OpenClaw and a bunch of local AI agents.</p>
 <p>Naturally, the only reasonable course of action was to quadruple the memory.</p>
 <p>With a few weeks off over the holidays, I finally had the time to indulge a curiosity I’d had ever since I first started playing around with language models. How did these things actually work?</p>
@@ -62,7 +73,7 @@
 <blockquote>“Red diaper at 2.30am.”</blockquote>
 <p>The expected answer was <em>pee</em>. The assumption was that the speech recognition software had heard <em>red</em> instead of <em>wet</em>.</p>
 <p>Qwen4 said poo. My existing model got it right.</p>
-<p>Out of curiosity, I tried “Blue diaper at 2.30am”.</p>
+<p>Out of curiosity, I tried “Blue diaper at 2.30am” on my old model.</p>
 <p>Pee.</p>
 <p>“Bed diaper at 2.30am”? Pee. Just “Diaper at 2.30am”? Also pee.</p>
 <p>Take the time out of “Red diaper at 2.30am”, however, and suddenly it was poo.</p>
@@ -85,7 +96,12 @@
 <p>Had I been looking only at how often Chirpy gave up and used its keyword parser, I’d have seen exactly one fallback in each run.</p>
 <p>My retry mechanism was doing an excellent job of hiding my performance problem.</p>
 <p>Then I looked at how long the model had actually spent generating Chirpy’s answer.</p>
-<figure class="chart"><figcaption>Where did the time go?</figcaption><div class="tabs" role="group" aria-label="Timing metric"><button aria-pressed="true">Total wait</button><button aria-pressed="false">Generation</button></div><div id="bars" aria-live="polite"><div>One slot <b>12.01 s</b></div><i style="width:100%"></i><div>Two slots <b>2.00 s</b></div><i style="width:16.65%"></i></div><small>Median of 30 requests per configuration with the assistant busy. Both views use the same scale.</small><noscript>Median generation time rose from 1.08 s to 1.73 s.</noscript></figure>
+<figure class="chart">
+<figcaption>Where did the time go?</figcaption>
+<div class="metric"><strong>Total wait</strong><div class="timing">One slot<span aria-hidden="true"><i style="width:100.000%"></i></span><b>12.01 s</b></div><div class="timing">Two slots<span aria-hidden="true"><i style="width:16.653%"></i></span><b>2.00 s</b></div></div>
+<div class="metric"><strong>Generation time</strong><div class="timing">One slot<span aria-hidden="true"><i style="width:8.993%"></i></span><b>1.08 s</b></div><div class="timing">Two slots<span aria-hidden="true"><i style="width:14.405%"></i></span><b>1.73 s</b></div></div>
+<small>Median of 30 requests per configuration with the assistant busy. Total wait includes generation time. All bars use the same scale.</small>
+</figure>
 <p class="pull"><strong>The model was taking longer to generate my answer, and I was getting it six times faster.</strong></p>
 <p>The extra time spent generating tokens was a pretty good trade for getting out of the queue.</p>
 <p>A subsequent controlled experiment showed that the background workload also paid a price, losing approximately 25% of its generation throughput while sharing compute in the 128K configuration.</p>
@@ -126,11 +142,11 @@
 <p><em>And how good is the service at delivering that capability when I need it?</em></p>
 <p>I’d spent a considerable portion of my career thinking about the second question.</p>
 <p>Somehow, the moment I put a language model behind an API, I’d started paying almost all my attention to the first.</p>
-<p>As for whether I really needed 64 GB of unified memory?</p>
+<p>As for whether I really needed 64&nbsp;GB of unified memory?</p>
 <p>I’d rather we didn’t investigate that one too closely.</p>
 
 <h2 id="setup">Experimental setup</h2>
 <p>For anyone interested in reproducing a similar experiment.</p>
-<table aria-label="Experimental setup"><thead><tr><th scope="col">Component</th><th scope="col">Configuration</th></tr></thead><tbody><tr><th scope="row">Hardware</th><td>Apple M5 Pro, 64 GB unified memory</td></tr><tr><th scope="row">Inference runtime</th><td>Ollama 0.40.26</td></tr><tr><th scope="row">Baseline model</th><td>Qwen2.5 7B</td></tr><tr><th scope="row">Candidate model</th><td>Qwen4 35B-A3B, community Heretic NoRefusal MTP build</td></tr><tr><th scope="row">Candidate quantization</th><td>Q4_K_M</td></tr><tr><th scope="row">Main KV cache</th><td>Q8_0</td></tr><tr><th scope="row">Application timeout</th><td>6 seconds per attempt</td></tr><tr><th scope="row">Maximum attempts</th><td>4</td></tr><tr><th scope="row">Background workload</th><td>One concurrent generation capped at 700 tokens</td></tr><tr><th scope="row">Load-test sample size</th><td>30 requests per configuration</td></tr><tr><th scope="row">Controlled follow-up</th><td>Three counterbalanced rounds of ten requests per configuration</td></tr></tbody></table>
+<table aria-label="Experimental setup"><thead><tr><th scope="col">Component</th><th scope="col">Configuration</th></tr></thead><tbody><tr><th scope="row">Hardware</th><td>Apple M5 Pro, 64&nbsp;GB unified memory</td></tr><tr><th scope="row">Inference runtime</th><td>Ollama 0.40.26</td></tr><tr><th scope="row">Baseline model</th><td>Qwen2.5 7B</td></tr><tr><th scope="row">Candidate model</th><td>Qwen4 35B-A3B, community Heretic NoRefusal MTP build</td></tr><tr><th scope="row">Candidate quantization</th><td>Q4_K_M</td></tr><tr><th scope="row">Main KV cache</th><td>Q8_0</td></tr><tr><th scope="row">Application timeout</th><td>6 seconds per attempt</td></tr><tr><th scope="row">Maximum attempts</th><td>4</td></tr><tr><th scope="row">Background workload</th><td>One concurrent generation capped at 700 tokens</td></tr><tr><th scope="row">Load-test sample size</th><td>30 requests per configuration</td></tr><tr><th scope="row">Controlled follow-up</th><td>Three counterbalanced rounds of ten requests per configuration</td></tr></tbody></table>
 <p><em>Claude Code implemented and executed the evaluation harness. Codex assisted with experimental design, reviewing the results and investigating runtime behaviour. The application workloads and infrastructure were local.</em></p></article></div></main>
 <footer class="wrap">Ishaan Sharma <a href="#top">Back to top ↑</a></footer></body></html>
