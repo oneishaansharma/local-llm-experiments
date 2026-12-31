@@ -17,3 +17,26 @@ function update(){
   for(const link of links)link.classList.toggle('active',link.hash==='#'+active?.id);
 }
 update();addEventListener('scroll',update,{passive:true});addEventListener('resize',update);
+
+const animation = document.querySelector('#animation');
+const playback = document.querySelector('#playback');
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+let looping = false;
+function showAnimation(play) {
+  looping = play;
+  animation.src = play ? 'assets/abliteration.gif' : 'assets/poster.jpg';
+  playback.textContent = play ? 'Stop animation' : 'Play animation';
+}
+if (animation && playback) {
+  playback.hidden = false;
+  playback.onclick = () => showAnimation(!looping);
+  motionPreference.addEventListener('change', event => {
+    if (event.matches) showAnimation(false);
+  });
+  const start = new IntersectionObserver(entries => {
+    if (!entries[0].isIntersecting) return;
+    start.disconnect();
+    if (!motionPreference.matches && !looping) showAnimation(true);
+  }, {threshold: 0.25});
+  start.observe(animation);
+}
