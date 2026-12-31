@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Much AI Can I Run on My Laptop? — Ishaan Sharma</title>
+<meta name="description" content="What I learned trying to make a baby tracker, a personal assistant and a coding agent share a single language model."><link rel="stylesheet" href="style.css"><script defer src="article.js"></script>
+</head><body id="top">
+<header><div class="wrap"><a class="brand" href="#top"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M1 9L16 1L31 9L16 17Z M1 13L16 21L31 13V18L16 26L1 18Z M1 22L16 30L31 22V25L16 33L1 25Z"/></svg>Ishaan Sharma</a>
+<div class="tools"><details><summary>Contents <svg width="16" height="16" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></summary><nav aria-label="Contents"><a href="#chirpy"><span>01</span>Meet Chirpy</a>
+<a href="#parameters"><span>02</span>3 billion vs. 7 billion</a>
+<a href="#accuracy"><span>03</span>Testing accuracy</a>
+<a href="#queue"><span>04</span>Debugging the queue</a>
+<a href="#parallelism"><span>05</span>Parallel requests</a>
+<a href="#context"><span>06</span>Context windows</a>
+<a href="#takeaways"><span>07</span>What I learned</a>
+<a href="#setup"><span>08</span>Experimental setup</a></nav></details>
+<button id="mode" aria-label="Dark mode" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg></button></div></div><div id="progress"></div></header>
+<main class="wrap"><div class="hero"><div><div class="label">Engineering notes</div>
+<h1>How Much AI Can I<br> Run on My Laptop?</h1>
+<p>What I learned trying to make a baby tracker, a personal assistant and a coding agent share a single language model.</p><div class="meta">Dec 30, 2026 <span>·</span> 11 min read</div></div><img src="assets/laptop.svg" alt="" width="500" height="360"></div>
+<div class="layout"><aside><div>On this page</div><nav aria-label="Article sections"><a href="#chirpy"><span>01</span>Meet Chirpy</a>
+<a href="#parameters"><span>02</span>3 billion vs. 7 billion</a>
+<a href="#accuracy"><span>03</span>Testing accuracy</a>
+<a href="#queue"><span>04</span>Debugging the queue</a>
+<a href="#parallelism"><span>05</span>Parallel requests</a>
+<a href="#context"><span>06</span>Context windows</a>
+<a href="#takeaways"><span>07</span>What I learned</a>
+<a href="#setup"><span>08</span>Experimental setup</a></nav></aside><article>
+<p>I recently spent an exorbitant amount of money on a MacBook Pro with 64 GB of unified memory.</p>
+<p>In my defence, I’d managed to max out my relatively capable 16 GB M1 Pro while experimenting with OpenClaw and a bunch of local AI agents.</p>
+<p>Naturally, the only reasonable course of action was to quadruple the memory.</p>
+<p>With a few weeks off over the holidays, I finally had the time to indulge a curiosity I’d had ever since I first started playing around with language models. How did these things actually work?</p>
+<p>One of my favourite things about AI is that you can be as annoyingly inquisitive as you’d like.</p>
+<p>You can ask a question, question the answer, question the assumptions behind that answer, and keep going until you find yourself multiplying matrices by hand to understand how a model predicts the next token.</p>
+<p>Which is more or less how I ended up spending a part of my holidays.</p>
+<p>Somewhere down that rabbit hole, I developed an interest in “small” language models. I kept coming across people raving about Qwen4 35B-A3B, a mixture-of-experts model with approximately 35 billion parameters, of which only 3 billion are active per token.</p>
+<p>Well, this seemed like as good an excuse as any to put my expensive new toy to work.</p>
+<h2 id="chirpy">I already had a use case</h2>
+<p>Earlier this year, after becoming a father, I’d built a little application called Chirpy to help us keep track of some of the day-to-day activities associated with having a newborn.</p>
+<p>I could hold down a button and say something like “Fed 90 ml, ten minutes ago.”</p>
+<figure class="shot"><img src="assets/chirpy.png" width="944" height="404" alt="Chirpy’s Hold to talk button with a goose and a sample voice log" loading="lazy"></figure>
+<p>Chirpy would work out the time of the feed and log the amount for us.</p>
+<p>The natural language parsing was handled by a Qwen2.5 7B model running locally through Ollama.</p>
+<p>And that got me thinking.</p>
+<p>If I was already running a dense model with 7 billion parameters, wouldn’t a model that activated only 3 billion parameters per token potentially be cheaper to run?</p>
+<p>And if it happened to be more capable, could I use it for more than just Chirpy?</p>
+<p>I’d also been experimenting with Hermes as a personal AI assistant and exploring the possibility of offloading some of my software development workflows to local models using tools like Pi and OpenCode.</p>
+<p><strong>Could all these applications share a single model?</strong></p>
+<p>It seemed like a reasonably straightforward question.</p>
+<h2 id="parameters">Surely 3 billion is less than 7 billion?</h2>
+<p>Qwen4 could draw on a different set of experts for each token. In my excitement over the 3B versus 7B comparison, I’d momentarily glossed over a fairly important question.</p>
+<p><em>Where do the other 32 billion parameters live?</em></p>
+<p>The very next token might need a different set of experts, so I still had to keep the weights in memory. According to Ollama, my existing model occupied roughly 5 GB. The particular quantized build of Qwen4 I was using occupied 21 GB.</p>
+<p>I’d been using the word <em>cheaper</em> rather liberally.</p>
+<h2 id="accuracy">How do I know if it’s actually better?</h2>
+<p>I had 154 historical requests from Chirpy and 12 regression tests. With the help of Claude Code and Codex, I replayed them against my existing model and Qwen4 with thinking turned off and on.</p>
+<p>I also ran the 24 examples I’d put in the prompt, although I could hardly give the model credit for getting those right.</p>
+<table aria-label="Testing accuracy"><thead><tr><th scope="col">Metric</th><th scope="col">Qwen2.5 7B</th><th scope="col">Qwen4 Thinking Off</th><th scope="col">Qwen4 Thinking On</th></tr></thead><tbody><tr><th scope="row">Median latency</th><td>2.05s</td><td><strong>1.32s</strong></td><td>2.36s</td></tr><tr><th scope="row">p95 latency</th><td>2.53s</td><td><strong>1.52s</strong></td><td>26.55s</td></tr><tr><th scope="row">Keyword fallbacks</th><td>6/154</td><td><strong>1/154</strong></td><td>23/154</td></tr><tr><th scope="row">Regression tests passed</th><td><strong>12/12</strong></td><td>10/12</td><td>10/12</td></tr></tbody></table>
+<p>With thinking disabled, Qwen4 was faster and Chirpy had to fall back to its keyword parser just once in 154 requests.</p>
+<p>Turn thinking on, though, and the 95th percentile response time went from about a second and a half to over 26 seconds.</p>
+<p>That’s a fairly long time to contemplate the philosophical implications of a poopy diaper.</p>
+<p>Both Qwen4 configurations failed two regression tests that my existing model had passed. Here’s one of them.</p>
+<blockquote>“Red diaper at 2.30am.”</blockquote>
+<p>The expected answer was <em>pee</em>. The assumption was that the speech recognition software had heard <em>red</em> instead of <em>wet</em>.</p>
+<p>Qwen4 said poo. My existing model got it right.</p>
+<p>Out of curiosity, I tried “Blue diaper at 2.30am”.</p>
+<p>Pee.</p>
+<p>“Bed diaper at 2.30am”? Pee. Just “Diaper at 2.30am”? Also pee.</p>
+<p>Take the time out of “Red diaper at 2.30am”, however, and suddenly it was poo.</p>
+<p>I was beginning to have some reservations about my ground truth.</p>
+<p>I went through the entries we’d corrected to see how many of my old model’s mistakes Qwen4 would have caught. Once I ruled out ambiguous edits and details we’d added without ever mentioning them to Chirpy, I had seven clear examples. Qwen4 caught four with thinking off and six with it on. Replaying the requests with the current prompt, my old model caught five of its own mistakes.</p>
+<p>Seven examples, several moving parts and a rapidly diminishing appetite for making statistically significant claims.</p>
+<p>The other test that tripped up Qwen4 was “Slept at 1:45 waking up now”. It missed that the nap had ended. With “he fell asleep at 1:45 and he’s waking up now”, it got it right.</p>
+<p>Apparently, I’d have to start speaking in complete sentences at three in the morning.</p>
+<p>Across nine variations of the task, Qwen4 got the <code>sleep_ended_now</code> field right six times with my existing JSON schema. <strong>Removing the examples I’d so carefully put together brought that up to nine.</strong></p>
+<p>Moving that one field to the beginning of the schema brought it down to <strong>four</strong>.</p>
+<p>I could have happily spent another week investigating the interactions between prompts, examples and structured output constraints.</p>
+<p>Unfortunately, I was supposed to be on holiday.</p>
+<h2 id="queue">Why was my baby tracker so slow?</h2>
+<p>I’d started this exercise trying to understand mixture-of-experts architectures.</p>
+<p>A few hours later, I was debugging a queue.</p>
+<p>Up to this point, Chirpy had the model all to itself. What would happen if my personal assistant was halfway through generating a response when I decided to log something?</p>
+<p>Ollama was set up to handle one request at a time. If my assistant was busy generating a response, Chirpy had to wait its turn.</p>
+<p>I simulated a busy assistant generating up to 700 tokens at a time and sent Chirpy 30 requests. Then I changed one setting, <code>OLLAMA_NUM_PARALLEL=2</code>, so both requests could make progress at once, and ran the test again.</p>
+<p>With one slot, the median wait was <strong>12 seconds</strong>. All 30 requests hit Chirpy’s six-second timeout at least once. With two slots, the median dropped to <strong>two seconds</strong> and none timed out.</p>
+<p>Had I been looking only at how often Chirpy gave up and used its keyword parser, I’d have seen exactly one fallback in each run.</p>
+<p>My retry mechanism was doing an excellent job of hiding my performance problem.</p>
+<p>Then I looked at how long the model had actually spent generating Chirpy’s answer.</p>
+<figure class="chart"><figcaption>Where did the time go?</figcaption><div class="tabs" role="group" aria-label="Timing metric"><button aria-pressed="true">Total wait</button><button aria-pressed="false">Generation</button></div><div id="bars" aria-live="polite"><div>One slot <b>12.01 s</b></div><i style="width:100%"></i><div>Two slots <b>2.00 s</b></div><i style="width:16.65%"></i></div><small>Median of 30 requests per configuration with the assistant busy. Both views use the same scale.</small><noscript>Median generation time rose from 1.08 s to 1.73 s.</noscript></figure>
+<p class="pull"><strong>The model was taking longer to generate my answer, and I was getting it six times faster.</strong></p>
+<p>The extra time spent generating tokens was a pretty good trade for getting out of the queue.</p>
+<p>A subsequent controlled experiment showed that the background workload also paid a price, losing approximately 25% of its generation throughput while sharing compute in the 128K configuration.</p>
+<p>Would I happily let my AI assistant take a little longer to finish its homework if it meant I could log a diaper change in two seconds instead of twelve?</p>
+<p>Absolutely. But how much extra memory was that second slot costing me?</p>
+<h2 id="parallelism">Why not just increase parallelism?</h2>
+<p>One reason batching works so well is that once you’ve read a set of weights from memory, you can use it to do work for more than one request. With <strong>continuous batching</strong>, the inference engine can bring Chirpy into the next decoding step while the assistant is still generating its answer. When Chirpy finishes, another request can take its place.</p>
+<p>The two requests can share the weights. They each need somewhere to keep track of their own conversation, though.</p>
+<p>As the model generates a response, it saves the attention keys and values for each token so it can reuse them on the next step. That’s the KV cache.</p>
+<p>In my setup, Ollama reserved 4,040 MiB for that cache with one slot and a 262K context window. Giving a second slot the same amount of context doubled the allocation to 8,080 MiB.</p>
+<p>Which led to a fairly obvious question.</p>
+<p>Why was I reserving over a quarter of a million tokens per slot when a typical Chirpy prompt in my tests was about 4,400 tokens long?</p>
+<p>I repeated the experiment with different context allocations, using matched input schedules and rotating the configuration order across three rounds.</p>
+<table aria-label="Parallel requests"><thead><tr><th scope="col">Configuration</th><th scope="col">Median latency</th><th scope="col">p95 latency</th><th scope="col">KV allocation</th></tr></thead><tbody><tr><th scope="row">262K × 1</th><td>12.09s</td><td>25.57s</td><td>4,040 MiB</td></tr><tr><th scope="row">262K × 2</th><td>2.01s</td><td>2.24s</td><td>8,080 MiB</td></tr><tr><th scope="row"><strong>128K × 2</strong></th><td><strong>2.00s</strong></td><td><strong>2.22s</strong></td><td><strong>4,040 MiB</strong></td></tr><tr><th scope="row">64K × 2</th><td>1.97s</td><td>2.22s</td><td>2,020 MiB</td></tr></tbody></table>
+<p>For this particular short-prompt workload, reducing the reserved context capacity had little observable impact on response times.</p>
+<p>By redistributing approximately the same 4 GB of KV cache allocation across two sequences, I’d reduced median response time by a factor of six and p95 latency by more than eleven.</p>
+<p>Same model. Same hardware. Same application. Same KV cache memory budget.</p>
+<p>I was feeling rather pleased with myself.</p>
+<h2 id="context">So why not just give everything 64K tokens?</h2>
+<p><strong>111,000 tokens.</strong> That’s how much context my personal assistant was using by the time it had put together a 68-second video.</p>
+<p>I’d been running an <em>abliterated</em> version of Qwen4, meaning someone had modified its weights to make it less likely to refuse requests. I was curious how you could get a model to say no less often with a bit of linear algebra. So I asked it to show me the maths using Manim, the animation engine originally developed by 3Blue1Brown.</p>
+<p>By the time Hermes and Qwen4 had finished, the conversation included the code, the rendering errors, the fixes and the output of 193 tool calls.</p>
+<p>I could have tried summarizing some of that history to squeeze it into 64K. But now I had to decide which parts of the conversation my assistant could afford to forget.</p>
+<p>Naturally, I wanted to see it in 3D.</p>
+<p>For the version below, Claude Opus 5.6 wrote the spec and reviewed the work. Qwen4 wrote the Manim code on my laptop. I still have to squint to read the x′ label, but I’m pretty impressed with how it turned out.</p>
+<figure><video controls playsinline preload="none" poster="assets/poster.jpg" src="assets/abliteration.mp4" aria-label="Abliteration in 3D"></video><figcaption class="caption">Abliteration in 3D · 1:03 · Silent <a href="assets/abliteration.mp4" download>Download MP4 ↓</a></figcaption></figure>
+
+<h2 id="takeaways">So, how much AI can I run on my laptop?</h2>
+<p>Quite a bit, apparently.</p>
+<p>Although I’ve come to realize that the question itself is somewhat incomplete.</p>
+<p>How many models can I fit into memory? How many requests can I serve concurrently? How much context does each application need? How long am I willing to wait for an answer? And how often can I afford for that answer to be wrong?</p>
+<p>Each of these questions leads to a slightly different answer.</p>
+<p>For my particular workloads, a single model serving two concurrent requests with 128K tokens of context each appeared to be a promising configuration.</p>
+<p>I still had to decide what Chirpy should do with an ambiguous diaper and fix the sleep regression. I also hadn’t tested what would happen if two agents kept long conversations going at the same time.</p>
+<p>And all of these experiments were conducted on a single machine, using a particular community build of Qwen4, relatively small evaluation datasets and simulated background traffic.</p>
+<p>But somewhere along the way, I realized I was trying to answer two fundamentally different questions.</p>
+<p><em>How good is the model at doing the job?</em></p>
+<p><em>And how good is the service at delivering that capability when I need it?</em></p>
+<p>I’d spent a considerable portion of my career thinking about the second question.</p>
+<p>Somehow, the moment I put a language model behind an API, I’d started paying almost all my attention to the first.</p>
+<p>As for whether I really needed 64 GB of unified memory?</p>
+<p>I’d rather we didn’t investigate that one too closely.</p>
+
+<h2 id="setup">Experimental setup</h2>
+<p>For anyone interested in reproducing a similar experiment.</p>
+<table aria-label="Experimental setup"><thead><tr><th scope="col">Component</th><th scope="col">Configuration</th></tr></thead><tbody><tr><th scope="row">Hardware</th><td>Apple M5 Pro, 64 GB unified memory</td></tr><tr><th scope="row">Inference runtime</th><td>Ollama 0.40.26</td></tr><tr><th scope="row">Baseline model</th><td>Qwen2.5 7B</td></tr><tr><th scope="row">Candidate model</th><td>Qwen4 35B-A3B, community Heretic NoRefusal MTP build</td></tr><tr><th scope="row">Candidate quantization</th><td>Q4_K_M</td></tr><tr><th scope="row">Main KV cache</th><td>Q8_0</td></tr><tr><th scope="row">Application timeout</th><td>6 seconds per attempt</td></tr><tr><th scope="row">Maximum attempts</th><td>4</td></tr><tr><th scope="row">Background workload</th><td>One concurrent generation capped at 700 tokens</td></tr><tr><th scope="row">Load-test sample size</th><td>30 requests per configuration</td></tr><tr><th scope="row">Controlled follow-up</th><td>Three counterbalanced rounds of ten requests per configuration</td></tr></tbody></table>
+<p><em>Claude Code implemented and executed the evaluation harness. Codex assisted with experimental design, reviewing the results and investigating runtime behaviour. The application workloads and infrastructure were local.</em></p></article></div></main>
+<footer class="wrap">Ishaan Sharma <a href="#top">Back to top ↑</a></footer></body></html>
